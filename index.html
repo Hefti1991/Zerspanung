@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17252e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Zerspanung – Drehzahl & Vorschub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap">
+<style>
+:root{--bg:#e8ebed;--card:#fff;--ink:#17252e;--mute:#5b6b75;--line:#cdd4d9;--acc:#0b6aa6;--accT:#fff;--res:#0b6aa6;--warn:#f1f5f8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141b20;--card:#1e282f;--ink:#e8eef2;--mute:#92a3ae;--line:#33424c;--acc:#4ab0ec;--accT:#08202f;--res:#7cc8f5;--warn:#18222a}}
+:root[data-theme="dark"]{--bg:#141b20;--card:#1e282f;--ink:#e8eef2;--mute:#92a3ae;--line:#33424c;--acc:#4ab0ec;--accT:#08202f;--res:#7cc8f5;--warn:#18222a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Barlow,system-ui,sans-serif;font-size:17px;line-height:1.4}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font:700 26px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;margin:8px 0 14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:14px}
+.tabs button{font:600 18px "Barlow Semi Condensed",system-ui,sans-serif;border:0;border-radius:10px;padding:12px;background:transparent;color:var(--mute);min-height:48px}
+.tabs button[aria-selected="true"]{background:var(--acc);color:var(--accT)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+label{display:block;font-weight:500;color:var(--mute);font-size:15px;margin:10px 0 4px}
+label:first-child{margin-top:0}
+select,input{width:100%;font:500 18px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:50px}
+select:focus,input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.big b{display:block;font:700 40px/1.05 "Barlow Semi Condensed",system-ui,sans-serif;color:var(--res);font-variant-numeric:tabular-nums}
+.big span{color:var(--mute);font-size:15px}
+.small{font-variant-numeric:tabular-nums}
+.small b{font-size:26px}
+.hint{background:var(--warn);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;margin-top:10px}
+.hint p{margin:0 0 6px}.hint p:last-child{margin:0}
+.fine{color:var(--mute);font-size:14px;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Drehzahl und Vorschub</h1>
+<div class="tabs" role="tablist">
+<button role="tab" id="tD" aria-selected="true">Bohren</button>
+<button role="tab" id="tF" aria-selected="false">Fräsen</button>
+<button role="tab" id="tS" aria-selected="false">Senken</button>
+</div>
+
+<div class="card">
+<div id="fD">
+<label for="dD">Bohrerdurchmesser</label><select id="dD"></select>
+</div>
+<div id="fF" hidden>
+<label for="dF">Fräserdurchmesser</label><select id="dF"></select>
+<label for="zF">Anzahl Zähne</label><select id="zF"></select>
+<label for="mF">Fräsart</label>
+<select id="mF">
+<option value="seit">Seitlich (Umfang)</option>
+<option value="stirn">Stirn (Planfräsen)</option>
+<option value="nut">Nut (Vollschnitt)</option>
+</select>
+</div>
+<div id="fS" hidden>
+<label for="aS">Senkerart</label>
+<select id="aS"><option value="keg">Kegelsenker 90°</option><option value="flach">Flachsenker (mit Zapfen)</option></select>
+<label for="dS">Senkerdurchmesser</label><select id="dS"></select>
+</div>
+<label for="wT" id="lT">Werkstoff Bohrer</label>
+<select id="wT">
+<option value="HSS">HSS</option>
+<option value="Co">HSS-Co (HSS-E)</option>
+<option value="VHM">Vollhartmetall (VHM)</option>
+</select>
+<label for="wM">Material Werkstück</label><select id="wM"></select>
+</div>
+
+<div class="res" aria-live="polite">
+<div class="big"><b id="rn">–</b><span>Drehzahl U/min</span></div>
+<div class="big"><b id="rv">–</b><span>Vorschub mm/min</span></div>
+<div class="big small"><b id="rc">–</b><span>Schnittgeschw. m/min</span></div>
+<div class="big small"><b id="rf">–</b><span id="rfl">Vorschub je Umdr. mm</span></div>
+</div>
+<div class="hint" id="hint"></div>
+<p class="fine">Richtwerte für den Einstieg. Je nach Maschine, Spannung, Kühlung und Werkzeughersteller anpassen. Die Angaben des Werkzeugherstellers gehen vor.</p>
+</main>
+
+<script>
+const MAT={
+ st:{n:"Baustahl (S235, St37)",c:"Emulsion oder Schneidöl",d:[30,40,80],f:.02,m:[25,32,120],z:.04},
+ vg:{n:"Vergütungsstahl (C45)",c:"Emulsion oder Schneidöl",d:[22,30,60],f:.015,m:[20,26,90],z:.03},
+ es:{n:"Edelstahl (1.4301, V2A)",c:"Schneidöl, reichlich kühlen, nicht im Stand reiben",d:[12,16,40],f:.012,m:[12,16,60],z:.025},
+ gg:{n:"Grauguss (GG25)",c:"Trocken oder Druckluft",d:[22,30,70],f:.02,m:[20,26,100],z:.04},
+ al:{n:"Aluminium",c:"Spiritus, Petroleum oder Emulsion gegen Aufschweißen",d:[70,90,200],f:.03,m:[100,130,400],z:.06},
+ ms:{n:"Messing",c:"Trocken oder wenig Öl",d:[60,75,120],f:.025,m:[60,78,200],z:.05},
+ cu:{n:"Kupfer",c:"Emulsion",d:[40,50,100],f:.02,m:[50,65,150],z:.04},
+ ti:{n:"Titan",c:"Viel Kühlung, niedrige Drehzahl, nie stehen bleiben",d:[10,14,30],f:.01,m:[15,20,50],z:.02},
+ ku:{n:"Kunststoff (POM, PA)",c:"Trocken oder Druckluft, Schmelzen vermeiden",d:[50,60,100],f:.025,m:[100,130,250],z:.06}
+};
+const T={HSS:0,Co:1,VHM:2};
+const FZ={HSS:1,Co:1.1,VHM:1.2};
+const ART={seit:{v:1,f:1,h:"Seitlich: Zustellung radial ca. 0,3 × D, axial bis ca. 1 × D."},
+ stirn:{v:1,f:.9,h:"Stirn: Zustellung axial ca. 0,2–0,5 × D, radial bis ca. 0,7 × D."},
+ nut:{v:.8,f:.7,h:"Nut im Vollschnitt: Zustellung höchstens 0,5 × D pro Durchgang, Späne gut abführen."}};
+const $=id=>document.getElementById(id);
+let mode="D";
+
+function fill(sel,arr,def){sel.innerHTML=arr.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("");if(def!==undefined)sel.value=def}
+const dsD=[];for(let i=10;i<=130;i++)dsD.push(i/10);for(let d=14;d<=25;d++)dsD.push(d);
+const dsF=[1,1.5,2,2.5,3,4,5,6,8,10,12,14,16,20,25];
+const fmt=x=>String(x).replace(".",",");
+fill($("dD"),dsD.map(d=>[d,fmt(d)+" mm"]),6);
+fill($("dF"),dsF.map(d=>[d,fmt(d)+" mm"]),8);
+fill($("dS"),[3,4,5,6,6.5,8,10,11,12,15,16,18,20,25,30].map(d=>[d,fmt(d)+" mm"]),10);
+fill($("zF"),[1,2,3,4,5,6].map(z=>[z,z+(z==1?" Zahn":" Zähne")]),2);
+fill($("wM"),Object.entries(MAT).map(([k,v])=>[k,v.n]),"st");
+
+function num(x,dec=0){return x.toLocaleString("de-DE",{maximumFractionDigits:dec,minimumFractionDigits:dec})}
+
+function calc(){
+ const m=MAT[$("wM").value],t=$("wT").value,ti=T[t];
+ let D,vc,n,f,vf,hint=[],lbl;
+ if(mode==="D"){
+  D=+$("dD").value;vc=m.d[ti];
+  f=Math.min(m.f*D*(t==="VHM"?.9:1),.5);
+  lbl="Vorschub je Umdr. mm";
+ }else if(mode==="S"){
+  D=+$("dS").value;const k=$("aS").value==="keg";
+  vc=m.d[ti]*(k?.5:.4);
+  f=Math.min(m.f*D*(k?.6:.5),.3);
+  lbl="Vorschub je Umdr. mm";
+  hint.push(k?"Kegelsenker: mit niedriger Drehzahl ansenken und nicht im Stand reiben, Ratterspuren vermeiden.":"Flachsenker: Führungszapfen muss zur Bohrung passen, gut mit Öl schmieren.");
+ }else{
+  D=+$("dF").value;const a=ART[$("mF").value],z=+$("zF").value;
+  vc=m.m[ti]*a.v;
+  f=m.z*Math.sqrt(D/10)*FZ[t]*a.f;
+  lbl="Vorschub je Zahn mm";
+  hint.push(a.h);
+ }
+ n=vc*1000/(Math.PI*D);
+ const mx=10000;
+ if(mx>0&&n>mx){n=mx;vc=Math.PI*D*n/1000;hint.push("Drehzahl auf Maschinenlimit begrenzt, Schnittgeschwindigkeit ist dadurch niedriger.")}
+ vf=mode==="F"?n*f*(+$("zF").value):n*f;
+ $("rn").textContent=num(Math.round(n/10)*10||Math.round(n));
+ $("rv").textContent=num(Math.round(vf/5)*5||Math.round(vf));
+ $("rc").textContent=num(vc,0);
+ $("rf").textContent=num(f,mode==="D"?3:3);
+ $("rfl").textContent=lbl;
+ hint.push("Kühlung: "+m.c+".");
+ if(mode==="D"&&D>=8)hint.push("Ab etwa 8 mm vorbohren, z. B. mit kleinem Bohrer.");
+ $("hint").innerHTML=hint.map(h=>"<p>"+h+"</p>").join("");
+}
+
+function setMode(x){
+ mode=x;
+ $("tD").setAttribute("aria-selected",x==="D");$("tF").setAttribute("aria-selected",x==="F");$("tS").setAttribute("aria-selected",x==="S");
+ $("fD").hidden=x!=="D";$("fF").hidden=x!=="F";$("fS").hidden=x!=="S";
+ $("lT").textContent=x==="D"?"Werkstoff Bohrer":x==="F"?"Werkstoff Fräser":"Werkstoff Senker";
+ calc();
+}
+$("tD").onclick=()=>setMode("D");$("tF").onclick=()=>setMode("F");$("tS").onclick=()=>setMode("S");
+["dD","dF","zF","mF","wT","wM","dS","aS"].forEach(i=>$(i).addEventListener("input",calc));
+calc();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
